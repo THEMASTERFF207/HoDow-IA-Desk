@@ -1,9 +1,10 @@
 name: Build & Release
 
 on:
+  workflow_dispatch:
   push:
     tags:
-      - 'v*'   # Dispara cuando haces: git tag v1.0.1 && git push origin v1.0.1
+      - 'v*'   # Dispara cuando haces: git tag v1.0.2 && git push origin v1.0.2
 
 jobs:
   release-windows:
