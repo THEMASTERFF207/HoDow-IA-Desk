@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hodow-ia-api",
+  "account_id": "78147ac948c43259df43ac703919b43c",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-29",
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "APP_NAME": "HoDow IA Desk",
+    "GEMINI_DEFAULT_MODEL": "gemini-2.5-flash",
+    "COHERE_DEFAULT_MODEL": "north-mini-code-1.0"
+  }
+}

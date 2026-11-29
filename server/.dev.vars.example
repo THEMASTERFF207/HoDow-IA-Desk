@@ -1,0 +1,8 @@
+# Copia este archivo a .dev.vars para pruebas locales con `npm run dev` en server/
+# En producción, usa `npx wrangler secret put NOMBRE_VARIABLE` — NUNCA subas secretos al repo.
+
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GEMINI_API_KEY=
+COHERE_API_KEY=
+SESSION_SECRET=cambia-esto-por-una-cadena-aleatoria-de-64-caracteres
