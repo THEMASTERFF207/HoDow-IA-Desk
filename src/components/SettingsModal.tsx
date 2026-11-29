@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Info,
@@ -7,6 +7,7 @@ import {
   Volume2,
   Mic,
   List,
+  LogOut,
   Trash2,
   ChevronRight,
   Check,
@@ -17,8 +18,11 @@ import {
   Image as ImageIcon,
   SquarePen,
   Globe,
+  User,
+  RefreshCw,
+  Download,
 } from 'lucide-react';
-import { AppSettings } from '../types';
+import { AppSettings, AppUpdateStatus } from '../types';
 import { VOICE_PERSONALITIES, VOICE_SPEEDS, getVoiceById, getSpeedByMultiplier } from '../utils/tts';
 import { APP_LANGUAGES, getLanguageLabel, getTranslations } from '../utils/i18n';
 
@@ -27,6 +31,7 @@ interface SettingsModalProps {
   sessionCount: number;
   onUpdateSettings: (partial: Partial<AppSettings>) => Promise<void>;
   onClearAllChats: () => Promise<void>;
+  onLogout: () => Promise<void>;
   onClose: () => void;
   onToast: (msg: string) => void;
 }
@@ -42,6 +47,7 @@ type SettingsScreen =
   | 'voz_idioma'
   | 'almacenamiento'
   | 'historial'
+  | 'actualizaciones'
   | 'acerca';
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -49,10 +55,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   sessionCount,
   onUpdateSettings,
   onClearAllChats,
+  onLogout,
   onClose,
   onToast,
 }) => {
   const t = getTranslations(settings.appLanguage);
+  const isEs = settings.appLanguage === 'es';
   const [screen, setScreen] = useState<SettingsScreen>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [toneInput, setToneInput] = useState(settings.assistantTone);
@@ -60,6 +68,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [apiKeyInput, setApiKeyInput] = useState(settings.customGeminiApiKey);
   const [showKey, setShowKey] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [appVersion, setAppVersion] = useState('1.0.1');
+  const [updateStatus, setUpdateStatus] = useState<AppUpdateStatus | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+
+  useEffect(() => {
+    window.hodowApi?.app?.getVersion().then(setAppVersion).catch(() => {});
+    const off = window.hodowApi?.app?.onUpdateStatus?.((status) => {
+      setUpdateStatus(status);
+      if (status.state !== 'checking') {
+        setCheckingUpdate(false);
+      }
+    });
+    return () => {
+      off?.();
+    };
+  }, []);
 
   const navigateBack = () => {
     if (screen === 'apikey' || screen === 'general_idioma') setScreen('general');
@@ -116,6 +140,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         icon: Trash2,
       },
       {
+        key: 'actualizaciones' as const,
+        title: isEs ? 'Actualizaciones' : 'App Updates',
+        sub: isEs ? `Versión actual v${appVersion}` : `Current version v${appVersion}`,
+        icon: RefreshCw,
+      },
+      {
         key: 'acerca' as const,
         title: t.aboutTitle,
         sub: t.aboutSub,
@@ -166,6 +196,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {!searchQuery.trim() ? (
                 <>
+                  {/* ── Account Card ── */}
+                  <div className="rounded-[22px] bg-[#1C1C1F] border border-white/[0.08] px-4 py-4 flex items-center gap-3.5">
+                    {/* Avatar circle with initials */}
+                    <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#3B72F6] to-[#60A5FA] flex items-center justify-center shrink-0 select-none">
+                      <span className="text-[16px] font-bold text-white leading-none">
+                        {settings.userName?.trim()
+                          ? settings.userName.trim()[0].toUpperCase()
+                          : <User className="w-5 h-5" />}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[15px] font-semibold text-white truncate">
+                        {settings.userName?.trim() || (isEs ? 'Usuario' : 'User')}
+                      </div>
+                      {settings.userEmail?.trim() ? (
+                        <div className="text-[12px] text-[#A0A0A6] truncate">{settings.userEmail}</div>
+                      ) : (
+                        <div className="text-[12px] text-[#A0A0A6]">
+                          {settings.authProvider === 'google' ? 'Google' : isEs ? 'Cuenta local' : 'Local account'}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      onClick={onLogout}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-red-500/20 hover:text-red-400 text-[12px] text-[#A0A0A6] font-medium transition-colors cursor-pointer shrink-0"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>{isEs ? 'Salir' : 'Sign out'}</span>
+                    </button>
+                  </div>
                   {/* Personalizar featured card */}
                   <button
                     onClick={() => setScreen('personalizar')}
@@ -190,6 +250,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       { icon: Volume2, title: t.voiceTitle, target: 'voz' as const },
                       { icon: List, title: t.storageTitle, target: 'almacenamiento' as const },
                       { icon: Trash2, title: t.historyTitle, target: 'historial' as const },
+                      { icon: RefreshCw, title: isEs ? 'Actualizaciones' : 'App Updates', target: 'actualizaciones' as const },
                     ].map((row) => (
                       <button
                         key={row.target}
@@ -718,6 +779,78 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <p className="text-[12px] text-[#A0A0A6] px-1 leading-relaxed">
                 {t.historyNote}
               </p>
+            </div>
+          </>
+        )}
+
+        {screen === 'actualizaciones' && (
+          <>
+            <TopBar title={isEs ? 'Actualizaciones' : 'App Updates'} />
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div className="rounded-[22px] bg-[#161618] border border-white/[0.08] p-5 flex flex-col items-center gap-3 text-center">
+                <div className="w-12 h-12 rounded-full bg-[#3B72F6]/15 border border-[#3B72F6]/30 flex items-center justify-center text-[#60A5FA]">
+                  <RefreshCw className={`w-5 h-5 ${checkingUpdate || updateStatus?.state === 'checking' ? 'animate-spin' : ''}`} />
+                </div>
+                <div>
+                  <div className="text-[16px] font-bold text-white">HoDow IA Desk v{appVersion}</div>
+                  <div className="text-[12.5px] text-[#A0A0A6] mt-1">
+                    {updateStatus?.state === 'checking' || checkingUpdate
+                      ? (isEs ? 'Buscando nuevas versiones...' : 'Checking for updates...')
+                      : updateStatus?.state === 'available'
+                      ? (isEs ? `¡Nueva versión disponible: v${updateStatus.version}!` : `New version available: v${updateStatus.version}!`)
+                      : updateStatus?.state === 'downloading'
+                      ? (isEs ? `Descargando actualización... ${updateStatus.percent}%` : `Downloading update... ${updateStatus.percent}%`)
+                      : updateStatus?.state === 'downloaded'
+                      ? (isEs ? `Versión v${updateStatus.version} lista para instalar.` : `Version v${updateStatus.version} ready to install.`)
+                      : updateStatus?.state === 'not-available'
+                      ? (isEs ? 'Ya tienes la última versión instalada.' : 'You are on the latest version.')
+                      : updateStatus?.state === 'error'
+                      ? updateStatus.message
+                      : (isEs ? 'Las actualizaciones se descargan automáticamente dentro de la app.' : 'Updates are downloaded automatically inside the app.')}
+                  </div>
+                </div>
+
+                <div className="w-full pt-2 flex flex-col gap-2">
+                  {updateStatus?.state === 'available' && (
+                    <button
+                      onClick={() => window.hodowApi?.app?.downloadUpdate()}
+                      className="w-full h-11 rounded-full bg-[#3B72F6] hover:bg-[#4a7fff] text-white font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>{isEs ? 'Descargar actualización' : 'Download update'}</span>
+                    </button>
+                  )}
+
+                  {updateStatus?.state === 'downloaded' && (
+                    <button
+                      onClick={() => window.hodowApi?.app?.installUpdate()}
+                      className="w-full h-11 rounded-full bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-[14px] cursor-pointer"
+                    >
+                      {isEs ? 'Instalar y reiniciar ahora' : 'Install & restart now'}
+                    </button>
+                  )}
+
+                  {updateStatus?.state !== 'downloaded' && updateStatus?.state !== 'downloading' && (
+                    <button
+                      disabled={checkingUpdate}
+                      onClick={async () => {
+                        setCheckingUpdate(true);
+                        const res = await window.hodowApi?.app?.checkUpdate();
+                        if (res && !res.ok && res.error) {
+                          setUpdateStatus({ state: 'error', message: res.error });
+                          setCheckingUpdate(false);
+                        } else if (res?.devMode) {
+                          setUpdateStatus({ state: 'not-available', version: res.currentVersion || appVersion });
+                          setCheckingUpdate(false);
+                        }
+                      }}
+                      className="w-full h-11 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-white font-semibold text-[14px] cursor-pointer disabled:opacity-60"
+                    >
+                      {isEs ? 'Buscar actualizaciones' : 'Check for updates'}
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           </>
         )}

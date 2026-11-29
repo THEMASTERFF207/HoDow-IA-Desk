@@ -184,7 +184,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ settings, onLoginSucce
 
           {/* Title */}
           <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-white mb-8 text-center">
-            {isEs ? 'Bienvenido a HoDow IA!' : 'Welcome to HoDow IA!'}
+            {isEs ? 'Bienvenido a HoDow IA Desk!' : 'Welcome to HoDow IA Desk!'}
           </h1>
 
           {/* Only Google Sign-In */}

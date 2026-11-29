@@ -1,6 +1,6 @@
 {
   "name": "hodow-ia-desk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "HoDow IA Desk — Asistente de Inteligencia Artificial de escritorio para Windows por THE MASTER FF207 (Yokendry).",
   "author": "THE MASTER FF207 (Yokendry)",
   "main": "dist-electron/main.js",
@@ -47,8 +47,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "TU_USUARIO_GITHUB",
-        "repo": "hodow-ia-desk"
+        "owner": "THEMASTERFF207",
+        "repo": "HoDow-IA-Desk"
       }
     ],
     "files": [

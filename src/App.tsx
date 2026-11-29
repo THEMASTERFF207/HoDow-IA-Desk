@@ -484,6 +484,12 @@ export function App() {
             setMessages([]);
             showToast(t.historyClearedToast);
           }}
+          onLogout={async () => {
+            const next = await window.hodowApi.auth.logout();
+            setSettings(next);
+            setShowSettings(false);
+            showToast(t.signedOutToast);
+          }}
           onClose={() => setShowSettings(false)}
           onToast={showToast}
         />
