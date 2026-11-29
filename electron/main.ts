@@ -98,6 +98,17 @@ function createWindow(): void {
   }
 }
 
+function formatUpdaterError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (raw.includes('latest.yml') || raw.includes('404')) {
+    return 'No hay una actualización disponible en este momento.';
+  }
+  if (raw.includes('ENOTFOUND') || raw.includes('ERR_INTERNET_DISCONNECTED') || raw.includes('net::')) {
+    return 'Sin conexión a internet para buscar actualizaciones.';
+  }
+  return raw.split('\n')[0].slice(0, 140);
+}
+
 function setupAutoUpdater(): void {
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
@@ -122,7 +133,7 @@ function setupAutoUpdater(): void {
     sendStatus({ state: 'downloaded', version: info.version })
   );
   autoUpdater.on('error', (err) =>
-    sendStatus({ state: 'error', message: err instanceof Error ? err.message : String(err) })
+    sendStatus({ state: 'error', message: formatUpdaterError(err) })
   );
 }
 
@@ -159,7 +170,7 @@ function registerIpcHandlers(): void {
         latestVersion: res?.updateInfo?.version ?? app.getVersion(),
       };
     } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+      return { ok: false, error: formatUpdaterError(e) };
     }
   });
   ipcMain.handle('app:downloadUpdate', async () => {
@@ -168,7 +179,7 @@ function registerIpcHandlers(): void {
       await autoUpdater.downloadUpdate();
       return { ok: true };
     } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+      return { ok: false, error: formatUpdaterError(e) };
     }
   });
   ipcMain.handle('app:installUpdate', () => {
